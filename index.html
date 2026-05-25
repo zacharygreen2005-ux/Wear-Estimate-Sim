@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gravity Well Casing Wear Estimator | Zach Green</title>
+  <style>
+    :root {
+      --green: #007a5a;
+      --green-dark: #00543f;
+      --green-soft: #e8f5ef;
+      --orange: #cc5a1e;
+      --ink: #17211d;
+      --muted: #62706a;
+      --line: #dce5e0;
+      --bg: #f6f8f6;
+      --card: #ffffff;
+      --shadow: 0 18px 45px rgba(23, 33, 29, 0.09);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(0,122,90,.16), transparent 34rem),
+        linear-gradient(180deg, #fbfcfb 0%, var(--bg) 44%, #eef3f0 100%);
+      line-height: 1.55;
+    }
+
+    .page { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+
+    header {
+      padding: 58px 0 34px;
+      display: grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap: 34px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(0,122,90,.2);
+      background: rgba(232,245,239,.9);
+      color: var(--green-dark);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: .02em;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(38px, 6vw, 70px);
+      line-height: .96;
+      letter-spacing: -0.055em;
+      color: var(--green);
+    }
+
+    .subtitle {
+      margin: 20px 0 0;
+      font-size: clamp(18px, 2vw, 22px);
+      color: #2f3f38;
+      max-width: 760px;
+    }
+
+    .hero-card {
+      background: rgba(255,255,255,.86);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: calc(var(--radius) + 10px);
+      padding: 26px;
+    }
+
+    .formula {
+      background: #1e2320;
+      color: white;
+      border-radius: 20px;
+      padding: 24px 20px;
+      text-align: center;
+      font-family: Georgia, serif;
+      font-size: clamp(28px, 4vw, 44px);
+      margin-bottom: 18px;
+    }
+
+    .mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .mini {
+      border: 1px solid var(--line);
+      background: #fbfdfc;
+      border-radius: 16px;
+      padding: 13px;
+      min-height: 86px;
+    }
+
+    .mini strong { display: block; color: var(--green-dark); font-size: 13px; margin-bottom: 5px; }
+    .mini span { font-size: 14px; color: var(--muted); }
+
+    section { margin: 34px 0; }
+    .section-title { font-size: 28px; letter-spacing: -.03em; margin: 0 0 14px; color: var(--green-dark); }
+    .section-copy { margin: 0 0 22px; color: var(--muted); max-width: 860px; }
+
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(23,33,29,.055);
+    }
+    .card h3 { margin: 0 0 9px; font-size: 19px; letter-spacing: -.02em; }
+    .card p { margin: 0; color: var(--muted); font-size: 15px; }
+    .accent { border-top: 5px solid var(--green); }
+    .warning { border-top: 5px solid var(--orange); }
+
+    .tool {
+      display: grid;
+      grid-template-columns: .92fr 1.08fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255,255,255,.94);
+      border: 1px solid var(--line);
+      border-radius: calc(var(--radius) + 2px);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .control { margin: 18px 0; }
+    .control:first-child { margin-top: 0; }
+    label { display: flex; justify-content: space-between; gap: 12px; font-weight: 750; font-size: 14px; color: #20342c; }
+    label small { color: var(--green); font-weight: 800; }
+    input[type="range"] { width: 100%; accent-color: var(--green); margin-top: 10px; }
+    input[type="number"], select {
+      width: 100%; margin-top: 9px; padding: 12px 13px; border-radius: 12px;
+      border: 1px solid var(--line); background: white; font-size: 15px; color: var(--ink);
+    }
+    .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+
+    .results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+    .result {
+      background: linear-gradient(180deg, #fff, #f7faf8);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+    }
+    .result .label { color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+    .result .value { font-size: 28px; font-weight: 850; letter-spacing: -.04em; color: var(--green-dark); margin-top: 6px; }
+    .result .unit { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+    .chart-wrap { border: 1px solid var(--line); border-radius: 20px; padding: 16px; background: #fbfdfc; }
+    canvas { width: 100%; height: 270px; display: block; }
+    .chart-note { font-size: 13px; color: var(--muted); margin: 10px 2px 0; }
+
+    table { width: 100%; border-collapse: collapse; overflow: hidden; border-radius: 18px; background: white; }
+    th, td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
+    th { color: var(--green-dark); background: var(--green-soft); }
+    tr:last-child td { border-bottom: none; }
+
+    .footer {
+      margin: 44px 0 34px;
+      padding: 22px 0;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .badge { padding: 8px 11px; background: white; border: 1px solid var(--line); border-radius: 999px; color: var(--green-dark); font-weight: 750; font-size: 13px; }
+
+    @media (max-width: 900px) {
+      header, .tool { grid-template-columns: 1fr; }
+      .cards, .results { grid-template-columns: 1fr; }
+      .mini-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div>
+        <div class="eyebrow">Engineering decision-support tool · Renewell project</div>
+        <h1>Gravity Well Casing Wear Estimator</h1>
+        <p class="subtitle">An interactive tool for estimating well casing wear and lifetime under wire-rope contact using Archard's wear relationship.</p>
+        <div class="badge-row">
+          <span class="badge">Python/engineering modeling background</span>
+          <span class="badge">Interactive web tool</span>
+          <span class="badge">Tribology assumptions</span>
+          <span class="badge">Data-informed decision support</span>
+        </div>
+      </div>
+      <div class="hero-card">
+        <div class="formula">Δd = K · F · s / H · A</div>
+        <div class="mini-grid">
+          <div class="mini"><strong>Project problem</strong><span>Uncontrolled casing wear can threaten well integrity, safety, and operating reliability.</span></div>
+          <div class="mini"><strong>Tool purpose</strong><span>Estimate wear per trip, trips to failure, and operational lifetime across assumptions.</span></div>
+          <div class="mini"><strong>Model basis</strong><span>Archard-style wear depth estimate with user-adjustable contact and material parameters.</span></div>
+          <div class="mini"><strong>My role</strong><span>Built the estimator logic, interface, and engineering framing as a portfolio-ready prototype.</span></div>
+        </div>
+      </div>
+    </header>
+
+    <section>
+      <h2 class="section-title">Why this matters</h2>
+      <p class="section-copy">Gravity well energy storage concepts rely on repeated motion of a weight, wire rope, and winch system. If the wire rope contacts the casing, repeated sliding can remove material from the casing surface. A simple model helps identify which parameters dominate casing life and where mitigation strategies, such as lubrication or contact reduction, may be most valuable.</p>
+      <div class="cards">
+        <div class="card accent"><h3>Predicting casing failure</h3><p>Uncontrolled casing wear could jeopardize well safety and operation. Early prediction supports proactive maintenance and design intervention.</p></div>
+        <div class="card warning"><h3>Model limitations</h3><p>Initial calculations can overstate wear if they do not distinguish rapid passivation-layer removal from slower steel-on-steel wear after the surface layer is gone.</p></div>
+        <div class="card accent"><h3>Mitigation outlook</h3><p>Lubrication and reduced direct metal-on-metal contact can lower abrasive forces and potentially extend service life.</p></div>
+      </div>
+    </section>
+
+    <section class="tool" id="tool">
+      <div class="panel">
+        <h2 class="section-title">Inputs</h2>
+        <p class="section-copy">Adjust the assumptions below to test sensitivity. Defaults are based on the presentation benchmark values.</p>
+
+        <div class="control">
+          <label for="wearCoefficient">Wear coefficient, K <small id="wearOut">1.0e-5</small></label>
+          <input type="range" id="wearCoefficient" min="0.000001" max="0.0001" value="0.00001" step="0.000001" />
+          <div class="hint">Presentation range: approximately 10^-5 to 10^-4.</div>
+        </div>
+
+        <div class="control">
+          <label for="normalForce">Normal force from wire rope <small id="forceOut">13,344 N</small></label>
+          <input type="range" id="normalForce" min="1000" max="20000" value="13344" step="100" />
+          <div class="hint">Presentation maximum: 3,000 lbf ≈ 13,344 N.</div>
+        </div>
+
+        <div class="control">
+          <label for="slidingDistance">Sliding distance per trip <small id="slideOut">1,219 m</small></label>
+          <input type="range" id="slidingDistance" min="50" max="4000" value="1219" step="10" />
+          <div class="hint">Presentation maximum: 4,000 ft ≈ 1,219 m.</div>
+        </div>
+
+        <div class="control">
+          <label for="hardness">Casing hardness <small id="hardnessOut">2,677 MPa</small></label>
+          <input type="range" id="hardness" min="1569" max="2677" value="2677" step="1" />
+          <div class="hint">Presentation range: 1,569 to 2,677 MPa.</div>
+        </div>
+
+        <div class="control">
+          <label for="contactArea">Contact area <small id="areaOut">0.0055 m²</small></label>
+          <input type="range" id="contactArea" min="0.001" max="0.02" value="0.0055" step="0.0001" />
+          <div class="hint">Presentation benchmark: 0.0055 m².</div>
+        </div>
+
+        <div class="control">
+          <label for="thickness">Allowable casing wear depth</label>
+          <input type="number" id="thickness" value="6.35" step="0.1" min="0.1" />
+          <div class="hint">Default is 0.25 inches converted to 6.35 mm. Adjust if only part of the wall thickness is allowable.</div>
+        </div>
+
+        <div class="control">
+          <label for="tripsPerDay">Operating trips per day</label>
+          <input type="number" id="tripsPerDay" value="1" step="0.1" min="0.1" />
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">Estimated result</h2>
+        <div class="results">
+          <div class="result"><div class="label">Wear per trip</div><div class="value" id="depthResult">—</div><div class="unit">millimeters</div></div>
+          <div class="result"><div class="label">Trips to limit</div><div class="value" id="tripsResult">—</div><div class="unit">round trips</div></div>
+          <div class="result"><div class="label">Operational life</div><div class="value" id="lifeResult">—</div><div class="unit">days</div></div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chart" width="900" height="310" aria-label="Sensitivity chart"></canvas>
+          <p class="chart-note">Sensitivity curve: estimated trips to the wear limit as K changes, holding the other current inputs constant.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="section-title">Benchmark findings from presentation</h2>
+      <table>
+        <thead><tr><th>Scenario</th><th>Key assumptions</th><th>Estimated wear</th><th>Estimated casing life</th></tr></thead>
+        <tbody>
+          <tr><td>More conservative steel-on-steel estimate</td><td>K = 10^-5, F = 13,344 N, s = 1,219 m, H = 2,677 MPa, A = 0.0055 m²</td><td>About 0.011 mm per trip</td><td>About 555 trips</td></tr>
+          <tr><td>Higher wear estimate</td><td>K = 10^-4, F = 13,344 N, s = 1,219 m, H = 1,569 MPa, A = 0.0055 m²</td><td>About 0.18 mm per trip</td><td>About 50 trips</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2 class="section-title">Assumptions and limitations</h2>
+      <div class="cards">
+        <div class="card"><h3>Formula</h3><p>The calculator estimates depth per trip using Δd = KFs/(HA), where K is the wear coefficient, F is normal force, s is sliding distance, H is hardness, and A is contact area.</p></div>
+        <div class="card"><h3>Representative contact</h3><p>The model is a first-order benchmark. Real wear depends on rope geometry, lubrication, surface condition, groove development, load variation, and whether the passivation layer has been removed.</p></div>
+        <div class="card"><h3>Further validation</h3><p>The presentation emphasized that the model should be validated against more experimental data before being used as a final design or safety prediction.</p></div>
+      </div>
+    </section>
+
+    <div class="footer">
+      Created by Zach Green as an engineering modeling and web-tool prototype. Built from a Renewell casing-wear analysis project and formatted as an example of technical communication, interactive content design, and computational problem solving.
+    </div>
+  </div>
+
+  <script>
+    const els = {
+      K: document.getElementById('wearCoefficient'), F: document.getElementById('normalForce'), s: document.getElementById('slidingDistance'),
+      H: document.getElementById('hardness'), A: document.getElementById('contactArea'), t: document.getElementById('thickness'), tripsPerDay: document.getElementById('tripsPerDay'),
+      wearOut: document.getElementById('wearOut'), forceOut: document.getElementById('forceOut'), slideOut: document.getElementById('slideOut'), hardnessOut: document.getElementById('hardnessOut'), areaOut: document.getElementById('areaOut'),
+      depthResult: document.getElementById('depthResult'), tripsResult: document.getElementById('tripsResult'), lifeResult: document.getElementById('lifeResult'), chart: document.getElementById('chart')
+    };
+
+    function fmt(n, digits=2) { return Number(n).toLocaleString(undefined, { maximumFractionDigits: digits }); }
+    function sci(n) { return Number(n).toExponential(1).replace('e-',' × 10^-'); }
+
+    function calculate(K, F, s, H_MPa, A, thickness_mm) {
+      const H = H_MPa * 1e6;
+      const depth_m = (K * F * s) / (H * A);
+      const depth_mm = depth_m * 1000;
+      const trips = thickness_mm / depth_mm;
+      return { depth_mm, trips };
+    }
+
+    function drawChart(current) {
+      const c = els.chart, ctx = c.getContext('2d'), w = c.width, h = c.height;
+      ctx.clearRect(0, 0, w, h);
+      const pad = { l: 68, r: 24, t: 24, b: 48 };
+      const ks = [];
+      for (let i = 0; i <= 80; i++) ks.push(1e-6 + i * (9.9e-5 / 80));
+      const vals = ks.map(K => calculate(K, current.F, current.s, current.H, current.A, current.t).trips);
+      const maxY = Math.max(...vals.filter(Number.isFinite));
+      const minY = 0;
+      const plotW = w - pad.l - pad.r, plotH = h - pad.t - pad.b;
+
+      ctx.strokeStyle = '#dce5e0'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, h - pad.b); ctx.lineTo(w - pad.r, h - pad.b); ctx.stroke();
+
+      ctx.fillStyle = '#62706a'; ctx.font = '13px system-ui, sans-serif';
+      ctx.fillText('Trips to wear limit', 18, 18);
+      ctx.fillText('Wear coefficient K', w/2 - 50, h - 12);
+      for (let j=0; j<=4; j++) {
+        const y = pad.t + plotH * j / 4;
+        const val = maxY * (1 - j/4);
+        ctx.strokeStyle = '#eef3f0'; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w-pad.r, y); ctx.stroke();
+        ctx.fillStyle = '#62706a'; ctx.fillText(fmt(val, 0), 8, y + 4);
+      }
+
+      ctx.beginPath();
+      ks.forEach((K, i) => {
+        const x = pad.l + ((K - 1e-6) / 9.9e-5) * plotW;
+        const y = pad.t + (1 - vals[i] / maxY) * plotH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#007a5a'; ctx.lineWidth = 4; ctx.stroke();
+
+      const xCur = pad.l + ((current.K - 1e-6) / 9.9e-5) * plotW;
+      const yCur = pad.t + (1 - current.trips / maxY) * plotH;
+      ctx.fillStyle = '#cc5a1e'; ctx.beginPath(); ctx.arc(xCur, yCur, 7, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#17211d'; ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.fillText('Current input', Math.min(xCur + 12, w - 125), Math.max(yCur - 10, 20));
+
+      ctx.fillStyle = '#62706a'; ctx.font = '12px system-ui, sans-serif';
+      ctx.fillText('1e-6', pad.l - 5, h - pad.b + 22);
+      ctx.fillText('1e-4', w - pad.r - 34, h - pad.b + 22);
+    }
+
+    function update() {
+      const current = {
+        K: parseFloat(els.K.value), F: parseFloat(els.F.value), s: parseFloat(els.s.value), H: parseFloat(els.H.value),
+        A: parseFloat(els.A.value), t: parseFloat(els.t.value), tripsPerDay: parseFloat(els.tripsPerDay.value)
+      };
+      const result = calculate(current.K, current.F, current.s, current.H, current.A, current.t);
+      current.trips = result.trips;
+
+      els.wearOut.textContent = sci(current.K);
+      els.forceOut.textContent = `${fmt(current.F,0)} N`;
+      els.slideOut.textContent = `${fmt(current.s,0)} m`;
+      els.hardnessOut.textContent = `${fmt(current.H,0)} MPa`;
+      els.areaOut.textContent = `${current.A.toFixed(4)} m²`;
+      els.depthResult.textContent = result.depth_mm < 0.01 ? result.depth_mm.toFixed(4) : result.depth_mm.toFixed(3);
+      els.tripsResult.textContent = Number.isFinite(result.trips) ? fmt(result.trips, 0) : '—';
+      els.lifeResult.textContent = Number.isFinite(result.trips) ? fmt(result.trips / current.tripsPerDay, 0) : '—';
+      drawChart(current);
+    }
+
+    Object.values(els).forEach(el => {
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT')) {
+        el.addEventListener('input', update);
+        el.addEventListener('change', update);
+      }
+    });
+    update();
+  </script>
+</body>
+</html>
